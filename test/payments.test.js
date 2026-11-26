@@ -114,14 +114,18 @@ test('subscription prices are server controlled and verified payment grants one 
   assert.equal(periods[0].tests, 1500);
   assert.ok(periods[0].ends_at > periods[0].starts_at);
   assert.equal((await f.call('/api/payments/orders', { productId: 'scale' }, { 'Idempotency-Key': 'change-during-period' })).status, 409);
-  const renewal = await f.call('/api/payments/orders', { productId: 'team' }, { 'Idempotency-Key': 'subscription-renew-key' });
+  assert.equal((await f.call('/api/payments/orders', { productId: 'team' }, { 'Idempotency-Key': 'subscription-renew-key' })).status, 409);
+  assert.equal((await f.call('/api/payments/orders', { productId: 'team' }, { 'Idempotency-Key': 'subscription-checkout-key' })).body.order.id, order.id);
+  assert.equal(f.creates(), 1);
+  await f.db.prepare('UPDATE subscription_periods SET starts_at=?,ends_at=? WHERE order_id=?').run('2020-01-01T00:00:00.000Z', '2020-02-01T00:00:00.000Z', order.id);
+  const renewal = await f.call('/api/payments/orders', { productId: 'team' }, { 'Idempotency-Key': 'subscription-renew-after-expiry' });
   assert.equal(renewal.status, 201);
   const renewalOrder = renewal.body.order;
   f.states.get(renewalOrder.order_code).status = 'PAID';
   f.states.get(renewalOrder.order_code).amountPaid = 600000;
   assert.equal((await f.webhook(renewalOrder)).status, 200);
   const renewed = await f.db.prepare('SELECT * FROM subscription_periods WHERE order_id=?').get(renewalOrder.id);
-  assert.equal(renewed.starts_at, periods[0].ends_at);
+  assert.ok(renewed.starts_at > '2020-02-01T00:00:00.000Z');
 });
 
 test('Builder and Scale generate the advertised prices without activating unpaid periods', async t => {

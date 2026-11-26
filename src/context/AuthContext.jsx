@@ -3,15 +3,8 @@ import { api, post } from "../lib/api";
 
 const AuthContext = createContext(null);
 
-const ADMIN_EMAILS = new Set([
-  "admin@greenshieldai.tech",
-  "thanhkiennk@gmail.com",
-]);
-
 export function isAdminUser(user) {
-  if (!user) return false;
-  if (user.isAdmin) return true;
-  return ADMIN_EMAILS.has(String(user.email || "").trim().toLowerCase());
+  return user?.isAdmin === true;
 }
 
 export function AuthProvider({ children }) {

@@ -20,6 +20,8 @@ import { ErrorState, LoadingState } from "../components/ui/PageState";
 import { useAuth } from "../context/AuthContext";
 import { initialReviews, loadReviews, saveReviews } from "../data/reviews";
 import { api, del, patch, post } from "../lib/api";
+import { AccountFilters } from "../components/admin/AccountFilters";
+import { defaultAccountFilters, selectAdminUsers } from "../utils/adminUsers";
 
 const TABS = [
   { id: "users", label: "Người dùng & Tài khoản", icon: Users },
@@ -41,7 +43,7 @@ export default function AdminPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
+  const [accountFilters, setAccountFilters] = useState({ ...defaultAccountFilters });
   const [actionMessage, setActionMessage] = useState("");
   const [newUser, setNewUser] = useState(initialNewUser);
   const [creatingUser, setCreatingUser] = useState(false);
@@ -61,21 +63,10 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    fetchOverview();
-  }, [fetchOverview]);
+    if (isAdmin) fetchOverview();
+  }, [fetchOverview, isAdmin]);
 
-  const filteredUsers = useMemo(() => {
-    const list = data?.users || [];
-    const q = search.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (item) =>
-        String(item.name || "").toLowerCase().includes(q) ||
-        String(item.email || "").toLowerCase().includes(q) ||
-        String(item.company || "").toLowerCase().includes(q) ||
-        String(item.workspace_name || "").toLowerCase().includes(q)
-    );
-  }, [data, search]);
+  const filteredUsers = useMemo(() => selectAdminUsers(data?.users || [], accountFilters), [data, accountFilters]);
 
   async function handleCreateUser(event) {
     event.preventDefault();
@@ -284,15 +275,12 @@ export default function AdminPage() {
           <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950/55">
             <div className="flex flex-col gap-3 border-b border-white/10 p-4 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="text-base font-black text-white">
-                Danh sách tài khoản ({filteredUsers.length})
+                Danh sách tài khoản ({filteredUsers.length}/{data?.users?.length || 0})
               </h2>
-              <input
-                className="rounded-xl border border-white/10 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Tìm theo tên, email, công ty..."
-                value={search}
-              />
+              <span className="text-xs text-slate-400" role="status">{filteredUsers.length} kết quả trong danh sách đã tải</span>
             </div>
+            <AccountFilters value={accountFilters} onChange={setAccountFilters} />
+            {Number(stats.total_users) > (data?.users?.length || 0) ? <p className="border-b border-white/10 px-4 py-2 text-xs text-amber-200">API đang trả về {data?.users?.length || 0}/{stats.total_users} tài khoản; bộ lọc chỉ áp dụng trong danh sách đã tải.</p> : null}
 
             <div className="overflow-x-auto">
               <table className="min-w-[780px] w-full text-left text-xs">
@@ -306,6 +294,7 @@ export default function AdminPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/10">
+                  {!filteredUsers.length ? <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-400">Không có tài khoản phù hợp. <button className="font-semibold text-emerald-300 underline" type="button" onClick={() => setAccountFilters({ ...defaultAccountFilters })}>Xóa bộ lọc</button></td></tr> : null}
                   {filteredUsers.map((u) => (
                     <tr className="text-slate-300" key={u.id}>
                       <td className="px-4 py-3.5">

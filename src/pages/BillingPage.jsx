@@ -77,7 +77,7 @@ export default function BillingPage() {
   }
 
   async function createOrder() {
-    if (!confirmed || !config?.subscriptionsEnabled || hasPendingOrder) return;
+    if (!confirmed || !config?.subscriptionsEnabled || hasPendingOrder || subscription) return;
     const key = checkoutKey || crypto.randomUUID();
     setCheckoutKey(key);
     setBusyId("new");
@@ -105,7 +105,7 @@ export default function BillingPage() {
         <Button to="/app/plans" variant="secondary">Xem các gói dịch vụ</Button>
       </div>
       {subscription ? <p className="mt-5 text-sm text-emerald-300">Gói {subscription.plan_id} · Hết hạn {new Date(subscription.ends_at).toLocaleDateString("vi-VN")}</p> : null}
-      {config?.subscriptionsEnabled ? <div className="mt-6 border-t border-white/10 pt-5">
+      {subscription ? <div className="mt-6 border-t border-white/10 pt-5 text-sm text-slate-300" role="status">Gói đang còn hiệu lực. Bạn không cần mua lại; có thể đăng ký kỳ tiếp theo sau khi hết hạn. <Link className="text-emerald-300 underline" to="/contact">Liên hệ đổi gói</Link></div> : config?.subscriptionsEnabled ? <div className="mt-6 border-t border-white/10 pt-5">
         <h2 className="text-lg font-bold text-white">Chọn gói thanh toán</h2>
         <p className="mt-1 text-sm text-slate-400">Thanh toán một tháng qua PayOS. Gói không tự động gia hạn.</p>
         <label className="mt-4 block text-sm text-slate-300" htmlFor="subscription-plan">Gói dịch vụ</label>
@@ -114,7 +114,6 @@ export default function BillingPage() {
         </select>
         {!user?.emailVerified ? <EmailVerification /> : null}
         <label className="mt-4 flex items-start gap-2 text-sm text-slate-300"><input className="mt-1" type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />Tôi xác nhận thanh toán {money(config.plans.find(plan => plan.id === planId)?.amount || 0)} cho một tháng, không tự động trừ tiền gia hạn.</label>
-        {subscription ? <p className="mt-2 text-sm text-slate-400">Gia hạn cùng gói sẽ nối tiếp kỳ hiện tại. Đổi gói giữa kỳ cần liên hệ tư vấn.</p> : null}
         <Button className="mt-4" disabled={!confirmed || busyId === "new" || !user?.emailVerified || !["OWNER", "ADMIN"].includes(user?.workspace?.role) || hasPendingOrder} onClick={createOrder}>{busyId === "new" ? "Đang tạo đơn..." : "Tạo đơn PayOS"}</Button>
       </div> : <div className="mt-6 border-l-2 border-emerald-300 bg-emerald-300/5 px-4 py-3 text-sm text-slate-200" role="status">
         Thanh toán các gói mới chưa được bật. <Link className="font-semibold text-emerald-300 underline" to="/contact">Liên hệ tư vấn</Link> để đăng ký.

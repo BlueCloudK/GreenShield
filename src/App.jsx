@@ -30,6 +30,10 @@ function ProtectedRoute({ children }) {
   if (!isAuthenticated) return <Navigate replace state={{ from: location }} to="/login?mode=login" />;
   return children;
 }
+function AdminRoute({ children }) {
+  const { isAdmin } = useAuth();
+  return isAdmin ? children : <Navigate replace to="/app" />;
+}
 export default function App() {
   return (
     <Routes>
@@ -45,7 +49,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute><ProductLayout /></ProtectedRoute>} path="/app">
         <Route index element={<DashboardPage />} />
-        <Route element={<AdminPage />} path="admin" />
+        <Route element={<AdminRoute><AdminPage /></AdminRoute>} path="admin" />
         <Route element={<EndpointEvaluatorPage />} path="evaluator" />
         <Route element={<PlansPage />} path="plans" />
         <Route element={<BillingPage />} path="billing" />

@@ -154,6 +154,14 @@ The [OC1 GreenShield dossier](docs/OC1_GREENSHIELD.md) maps the product to tasks
 - System administrators (`admin@greenshieldai.tech`) can access `/app/admin` to view system-wide KPIs, manage user accounts (verify email, create verified accounts without OTP, delete test accounts), review contact/assessment requests, inspect PayOS payment orders and security scans across workspaces, and moderate product reviews.
 # Gói thuê bao dự kiến
 
+## Bộ lọc tài khoản quản trị
+
+Trang `/app/admin` hỗ trợ tìm tên/email/công ty/workspace không phân biệt dấu tiếng Việt; lọc xác minh email, quyền hệ thống và lịch sử thanh toán; sắp xếp theo ngày tạo, tên, email hoặc số scan. Các bộ lọc kết hợp và chỉ áp dụng cho dữ liệu API đã tải, không thay đổi tài khoản hay đơn hàng. Nút xóa bộ lọc đặt lại thứ tự mới nhất. Kiểm thử bằng `npm test`, chạy giao diện bằng `npm run dev:full` và build bằng `npm run build`.
+
+Gói còn hạn được đánh dấu “Đang sử dụng” trên bảng giá, không cho tạo đơn mua lại hoặc đổi gói giữa kỳ (cả giao diện và API). Khách có thể mua kỳ tiếp theo sau khi hết hạn; muốn đổi gói còn hạn cần liên hệ. Gửi lại đúng mã chống trùng của đơn cũ vẫn trả về đơn đó, không tạo thêm đơn.
+
+Sau đăng nhập/xác minh OTP, tài khoản thường vào `/app` nếu đường dẫn quay lại là trang quản trị. `/app/admin` chỉ dựng giao diện với cờ `isAdmin` do server trả về; quyền OWNER/ADMIN trong workspace không phải quyền quản trị hệ thống. Đường dẫn thanh toán hợp lệ vẫn giữ lựa chọn gói sau đăng nhập.
+
 Bảng giá tại `/products` và `/app/plans` mô tả các gói Builder, Team, Scale và Enterprise. Luồng PayOS cho thuê bao được bảo vệ bởi `SUBSCRIPTION_CHECKOUT_ENABLED=false` mặc định. Chỉ bật để kiểm thử với PayOS giả lập: hạn mức ứng dụng, bài kiểm thử và thành viên chưa được áp dụng thực tế, không được mở bán trước khi hoàn thiện và kiểm thử phần này. Mỗi lần thanh toán cấp một kỳ một tháng, không tự động gia hạn. Không đưa khóa PayOS vào mã nguồn.
 
 Kiểm tra luồng giao diện bằng `npm run build` rồi `node scripts/verify-payment-ui.mjs`. Script dùng SQLite trong bộ nhớ và nhà cung cấp giả lập, không gọi PayOS thật; ảnh desktop/mobile lưu tại `artifacts/payments/`. Thu tiền thuê bao trên production còn yêu cầu `SUBSCRIPTION_PRODUCTION_APPROVED=true` riêng sau khi được duyệt. Không bật cờ này chỉ để thử giao diện.

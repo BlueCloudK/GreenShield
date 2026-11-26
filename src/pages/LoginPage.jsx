@@ -13,11 +13,12 @@ import {
   Workflow,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { GreenShieldLogo } from "../components/brand/GreenShieldLogo";
 import { Button } from "../components/ui/Button";
 import { FormField, inputClasses } from "../components/ui/FormField";
 import { useAuth } from "../context/AuthContext";
+import { postAuthPath } from "../utils/authRedirect";
 
 const initialRegisterForm = {
   name: "",
@@ -66,8 +67,7 @@ function getPasswordStrength(password) {
 
 export default function LoginPage() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const { isAuthenticated, login, sendOtp, verifyOtp } = useAuth();
+  const { isAuthenticated, isAdmin, login, sendOtp, verifyOtp } = useAuth();
 
   const queryMode = new URLSearchParams(location.search).get("mode");
   const initialMode =
@@ -91,16 +91,7 @@ export default function LoginPage() {
   const [registerTouched, setRegisterTouched] = useState({});
   const [loginTouched, setLoginTouched] = useState({});
 
-  const from = location.state?.from;
-  const redirectTo = from?.pathname?.startsWith("/") && !from.pathname.startsWith("//")
-    ? `${from.pathname}${from.search || ""}${from.hash || ""}`
-    : "/app";
-
-  useEffect(() => {
-    if (isAuthenticated && !location.state?.skipAuthRedirect) {
-      navigate(redirectTo, { replace: true });
-    }
-  }, [isAuthenticated, location.state?.skipAuthRedirect, navigate, redirectTo]);
+  const redirectTo = postAuthPath(location.state?.from, isAdmin);
 
   useEffect(() => {
     const modeParam = new URLSearchParams(location.search).get("mode");
@@ -207,7 +198,6 @@ export default function LoginPage() {
       return;
     }
 
-    navigate(redirectTo, { replace: true });
   }
 
   async function handleResendOtp() {

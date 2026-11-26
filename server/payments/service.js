@@ -72,6 +72,7 @@ export function createPayments({ db, requireAuth, env = process.env, client }) {
   }
   const settle = db.transaction(async (order, data) => {
     await transactionLock(db, `payment:${order.id}`);
+    await transactionLock(db, `checkout:${order.workspace_id}`);
     validateProvider(order, data);
     const latest = await get(order.order_code);
     if (latest.status === 'PAID') return latest;
@@ -152,14 +153,14 @@ export function createPayments({ db, requireAuth, env = process.env, client }) {
       if (typeof key !== 'string' || !/^[a-zA-Z0-9_-]{16,80}$/.test(key)) throw fail(400, 'Thiếu mã chống tạo đơn trùng.');
       const reservation = await db.transaction(async () => {
         await transactionLock(db, `checkout:${request.auth.workspace.id}`);
-        if (plan) {
-          const active = await db.prepare('SELECT plan_id FROM subscription_periods WHERE workspace_id=? AND ends_at>? ORDER BY ends_at DESC LIMIT 1').get(request.auth.workspace.id, now());
-          if (active && active.plan_id !== plan.id) throw fail(409, 'Gói hiện tại còn thời hạn. Vui lòng liên hệ để đổi gói hoặc đợi hết kỳ.');
-        }
         const existing = await db.prepare('SELECT * FROM payment_orders WHERE workspace_id=? AND idempotency_key=?').get(request.auth.workspace.id, key);
         if (existing) {
           if (existing.product_id !== request.body.productId) throw fail(409, 'Mã yêu cầu đã được dùng cho gói khác.');
           return { order: existing, created: false };
+        }
+        if (plan) {
+          const active = await db.prepare('SELECT plan_id FROM subscription_periods WHERE workspace_id=? AND ends_at>? ORDER BY ends_at DESC LIMIT 1').get(request.auth.workspace.id, now());
+          if (active) throw fail(409, 'Workspace đã có gói còn hạn. Không cần thanh toán lại; liên hệ nếu muốn đổi gói.');
         }
         const inFlight = await db.prepare("SELECT * FROM payment_orders WHERE workspace_id=? AND status IN ('CREATING','PENDING','UNKNOWN') LIMIT 1").get(request.auth.workspace.id);
         if (inFlight) {
